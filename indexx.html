@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minha Mini Loja</title>
+<style>
+body { font-family: Arial, sans-serif; background-color: #e3f2fd; margin: 0; padding: 0; }
+header { background-color: #2196F3; color: white; text-align: center; padding: 20px; }
+header h1 { margin: 0; }
+.catalogo { display: flex; flex-wrap: wrap; justify-content: center; padding: 20px; }
+.produto { background-color: white; border-radius: 10px; margin: 10px; width: 200px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+.produto img { width: 100%; border-radius: 10px 10px 0 0; }
+.produto-info { padding: 10px; text-align: center; }
+.produto-info h3 { margin: 10px 0; font-size: 1.2em; }
+.produto-info p { margin: 5px 0; color: #555; }
+.produto button { background-color: #25D366; color: white; border: none; padding: 10px; width: 100%; border-radius: 0 0 10px 10px; cursor: pointer; }
+.produto button:hover { background-color: #128C7E; }
+
+#sacola { background: white; margin: 20px; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+#sacola h2 { margin-top: 0; }
+#sacola ul { list-style: none; padding: 0; }
+#sacola li { margin: 5px 0; display: flex; justify-content: space-between; align-items: center; }
+#sacola button { background: red; color: white; border: none; padding: 5px; cursor: pointer; border-radius: 5px; margin-left: 5px; }
+#cliente-info { margin-bottom: 20px; }
+#cliente-info input { width: 100%; padding: 8px; margin: 5px 0; border-radius: 5px; border: 1px solid #ccc; }
+.quantidade-btn { background-color: #2196F3; color: white; border: none; padding: 3px 7px; cursor: pointer; border-radius: 5px; margin: 0 3px; }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>FLOREXPRESS HOLAMBRA</h1>
+    <p>Escolha seus produtos e finalize seu pedido!</p>
+</header>
+
+<div class="catalogo">
+    <div class="produto">
+        <img src="imagens/rosa-vermelha.jpg" alt="Rosa Vermelha">
+        <div class="produto-info">
+            <h3>Rosa Vermelha</h3>
+            <p>R$ 50,00</p>
+            <button onclick="adicionarNaSacola('Rosa Vermelha', 50)">Adicionar à Sacola</button>
+        </div>
+    </div>
+    <div class="produto">
+        <img src="imagens/CACTUS P11.jpg" alt="Cacto Pequeno">
+        <div class="produto-info">
+            <h3>CACTUS P11</h3>
+            <p>R$ 10,00</p>
+            <button onclick="adicionarNaSacola('CACTUS P11', 10)">Adicionar à Sacola</button>
+        </div>
+    </div>
+    <div class="produto">
+        <img src="imagens/BOCA LEAO VARIADA.jpg" alt="BOCA LEAO VARIADA">
+        <div class="produto-info">
+            <h3>BOCA LEAO VARIADA</h3>
+            <p>R$ 28,00</p>
+            <button onclick="adicionarNaSacola('BOCA LEAO VARIADA',28)">Adicionar à Sacola</button>
+        </div>
+
+     </div>
+
+<div id="sacola">
+    <h2>🛒 Sua Sacola</h2>
+    <div id="cliente-info">
+        <input type="text" id="nomeCliente" placeholder="Seu nome">
+        <input type="text" id="enderecoCliente" placeholder="Seu endereço">
+    </div>
+    <ul id="listaSacola"></ul>
+    <p><strong>Total: R$ <span id="total">0,00</span></strong></p>
+    <button onclick="finalizarPedido()">Finalizar Pedido</button>
+</div>
+
+<!-- Biblioteca Excel -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script>
+let sacola = [];
+const numeroWhatsApp = "5519997730950"; // coloque seu número aqui
+
+function adicionarNaSacola(produto, preco) {
+    const existente = sacola.find(item => item.produto === produto);
+    if (existente) {
+        existente.quantidade += 1;
+    } else {
+        sacola.push({ produto, preco, quantidade: 1 });
+    }
+    atualizarSacola();
+}
+
+function alterarQuantidade(index, delta) {
+    sacola[index].quantidade += delta;
+    if (sacola[index].quantidade <= 0) {
+        sacola.splice(index, 1);
+    }
+    atualizarSacola();
+}
+
+function removerProduto(index) {
+    sacola.splice(index, 1);
+    atualizarSacola();
+}
+
+function atualizarSacola() {
+    const lista = document.getElementById("listaSacola");
+    const totalEl = document.getElementById("total");
+    lista.innerHTML = "";
+    let total = 0;
+
+    sacola.forEach((item, index) => {
+        const subtotal = item.preco * item.quantidade;
+        total += subtotal;
+        const li = document.createElement("li");
+        li.innerHTML = `
+        ${item.produto} - Qtd: ${item.quantidade} - R$ ${subtotal.toFixed(2)}
+        <div>
+            <button class="quantidade-btn" onclick="alterarQuantidade(${index},1)">+</button>
+            <button class="quantidade-btn" onclick="alterarQuantidade(${index},-1)">-</button>
+            <button onclick="removerProduto(${index})">❌</button>
+        </div>
+        `;
+        lista.appendChild(li);
+    });
+
+    totalEl.textContent = total.toFixed(2);
+}
+
+function finalizarPedido() {
+    const nome = document.getElementById("nomeCliente").value.trim();
+    const endereco = document.getElementById("enderecoCliente").value.trim();
+
+    if (!nome || !endereco) {
+        alert("Por favor, preencha seu nome e endereço!");
+        return;
+    }
+
+    if (sacola.length === 0) {
+        alert("Sua sacola está vazia!");
+        return;
+    }
+
+    let mensagem = `Olá! Meu nome é ${nome}, endereço: ${endereco}.\nGostaria de fazer o seguinte pedido:\n\n`;
+    let total = 0;
+
+    sacola.forEach(item => {
+        const subtotal = item.preco * item.quantidade;
+        mensagem += `- ${item.produto} - Qtd: ${item.quantidade} - R$ ${subtotal.toFixed(2)}\n`;
+        total += subtotal;
+    });
+
+    mensagem += `\nTotal: R$ ${total.toFixed(2)}`;
+
+    // Enviar para WhatsApp
+    const url = `https://api.whatsapp.com/send?phone=${numeroWhatsApp}&text=${encodeURIComponent(mensagem)}`;
+    window.open(url, "_blank");
+
+    // Criar planilha Excel
+    let dados = sacola.map(item => [item.produto, item.quantidade, item.preco * item.quantidade]);
+    dados.unshift(["Produto", "Quantidade", "Valor"]);
+
+    let ws = XLSX.utils.aoa_to_sheet(dados);
+
+    // Pintar cabeçalho de azul
+    ["A1","B1","C1"].forEach(cell => {
+        ws[cell].s = { fill: { fgColor: { rgb: "2196F3" } }, font: { color: { rgb: "FFFFFF" }, bold: true } };
+    });
+
+    let wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Pedido");
+    XLSX.writeFile(wb, "pedido.xlsx");
+}
+</script>
+
+</body>
+</html>
+
+
+
